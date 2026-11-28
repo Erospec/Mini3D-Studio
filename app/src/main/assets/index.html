@@ -694,6 +694,22 @@ function touchDistance(t) {
   );
 }
 
+canvas.style.touchAction = "none";
+
+// MOBIL DOKUNMATIK VE YAKINLASTIRMA
+let touchMode = 0;
+let touchX = 0;
+let touchY = 0;
+let pinchStart = 0;
+let pinchDist = dist;
+
+function touchDistance(t) {
+  return Math.hypot(
+    t[0].clientX - t[1].clientX,
+    t[0].clientY - t[1].clientY
+  );
+}
+
 canvas.addEventListener("touchstart", e => {
   e.preventDefault();
 
@@ -712,15 +728,9 @@ canvas.addEventListener("touchmove", e => {
   e.preventDefault();
 
   if (e.touches.length >= 2) {
-    if (touchMode !== 2) {
-      touchMode = 2;
-      pinchStart = touchDistance(e.touches);
-      pinchDist = dist;
-    }
-
     const current = touchDistance(e.touches);
 
-    if (pinchStart > 0) {
+    if (pinchStart > 0 && current > 0) {
       dist = Math.max(5, Math.min(
         35, pinchDist * pinchStart / current
       ));
@@ -801,6 +811,7 @@ canvas.addEventListener("wheel", e => {
     35, dist + e.deltaY * 0.02
   ));
 }, { passive: false });
+
 function frame(){
  requestAnimationFrame(frame);
  if(m3dPlaying){
