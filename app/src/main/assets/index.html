@@ -21,6 +21,25 @@ main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.mini b{display:block;margin-bottom:4px}.mini span{color:var(--muted);font-size:12px}
 a{color:var(--cyan)}.footer{color:var(--muted);font-size:11px;text-align:center;padding:4px 0 18px}
 @media(max-width:720px){main{padding:9px}.workspace{grid-template-columns:1fr;min-height:0}#editor{height:290px}#view{height:300px}.cards{grid-template-columns:1fr 1fr}.toolbar .btn{flex:1}}
+
+/* MINI3D STUDIO 2.0 */
+.m3d-timeline{padding:14px;background:#131b2d}
+.m3d-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.m3d-controls button,.m3d-tools button{
+ background:#192943;color:#eef3ff;border:1px solid #354967;
+ border-radius:9px;padding:10px;font-weight:700
+}
+.m3d-controls input[type=range]{flex:1;min-width:120px;accent-color:#54d6e8}
+.m3d-track{
+ height:42px;margin-top:12px;border:1px solid #354967;
+ border-radius:8px;position:relative;
+ background:repeating-linear-gradient(90deg,#17243a 0,#17243a calc(10% - 1px),#30415d calc(10% - 1px),#30415d 10%)
+}
+.m3d-head{position:absolute;top:0;bottom:0;width:2px;background:#54d6e8}
+.m3d-key{position:absolute;top:14px;width:11px;height:11px;background:#ffc66d;transform:translateX(-50%) rotate(45deg)}
+.m3d-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:12px}
+.m3d-info{font-size:12px;color:#94a3bd;padding:10px}
+
 </style>
 </head>
 <body>
@@ -66,6 +85,52 @@ rotate("Ada", 0, 360, 1, 120)
 <div class="mini"><b>③ Blender'a aktar</b><span>Blender Python dosyası indirip bulutta render al.</span></div>
 </div>
 <div class="panel"><div class="panelhead">Bulut render iş akışı</div><div class="note">Bu ilk sürümde ücretsiz bulut render, Google Colab üzerinden yapılır. Önce <b>Blender .py indir</b> düğmesiyle sahnenin Blender Python dosyasını indir. Ardından paketteki <b>render_colab.ipynb</b> dosyasını Colab'da aç, dosyanı yükle ve MP4 render hücresini çalıştır. Colab ücretsiz kaynak ve oturum limitlerine tabidir; sürekli çalışan bir render sunucusu değildir.</div></div>
+
+<!-- MINI3D_STUDIO_V2_ANIMATION -->
+<section class="panel">
+<div class="panelhead">
+Animasyon Zaman Çizelgesi
+<small id="m3d-frame-label">Kare 1 / 120</small>
+</div>
+<div class="m3d-timeline">
+<div class="m3d-controls">
+<button id="m3d-play">▶ Oynat</button>
+<button id="m3d-stop">■ Durdur</button>
+<button id="m3d-key">◆ Anahtar kare</button>
+<label style="color:#94a3bd">FPS
+<select id="m3d-fps">
+<option>24</option><option>30</option><option>60</option>
+</select></label>
+<input id="m3d-frame" type="range" min="1" max="120" value="1">
+</div>
+<div class="m3d-track" id="m3d-track">
+<div class="m3d-head" id="m3d-head"></div>
+</div>
+<div class="m3d-info">
+Python: animate("Ada","positionY",0,2,1,60)
+</div>
+</div>
+<div class="panelhead">Yeni 3D Araçlar <small>Mini3D 2.0</small></div>
+<div class="m3d-tools">
+<button data-m3d-code='cone("Koni",0.8,1.5,32,0,0.75,0,"#e7b45d")'>▲ Koni</button>
+<button data-m3d-code='torus("Halka",0.8,0.15,0,1,0,"#54d6e8")'>◉ Halka</button>
+<button data-m3d-code='ground("Zemin",6,0.2,6,0,-0.1,0,"#3c9b69")'>▰ Zemin</button>
+<button data-m3d-code='animate("Ada","rotationY",0,6.283,1,120)'>↻ Döndür</button>
+</div>
+</section>
+<section class="panel">
+<div class="panelhead">Sahne Dışa Aktarma <small>2.0</small></div>
+<div class="toolbar" style="padding:12px">
+<button class="btn" id="m3d-json">↓ JSON</button>
+<button class="btn" id="m3d-blender">↓ Blender Python</button>
+<button class="btn primary" id="m3d-colab">☁ Ücretsiz Render</button>
+</div>
+<div class="note">
+Animasyonlu sahneni Blender Python dosyası olarak dışa aktar.
+Ücretsiz Google Colab üzerinden render alabilirsin.
+</div>
+</section>
+
 <div class="footer">Mini3D Studio MVP • Mobil web uygulaması • İlk sürüm</div>
 </main>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
@@ -92,13 +157,323 @@ function color(name,c){const o=objects.find(v=>v.name===name);if(o)o.mesh.materi
 function rotate(name,from,to,start,end){const o=objects.find(v=>v.name===name);if(o)o.mesh.userData.rotation={from,to,start,end};}
 const pyBox=(...a)=>box(...a),pySphere=(...a)=>sphere(...a),pyCylinder=(...a)=>cylinder(...a);
 function pyMove(...a){move(...a)}function pyColor(...a){color(...a)}function pyRotate(...a){rotate(...a)}
-async function initPython(){if(pyodide)return;state.textContent='● Python yükleniyor…';pyodide=await loadPyodide();pyodide.globals.set('box',pyBox);pyodide.globals.set('sphere',pySphere);pyodide.globals.set('cylinder',pyCylinder);pyodide.globals.set('move',pyMove);pyodide.globals.set('color',pyColor);pyodide.globals.set('rotate',pyRotate);state.textContent='● Python hazır';}
+
+// MINI3D STUDIO 2.0 ANIMATION ENGINE
+const m3dAnimations=[];
+let m3dFrame=1;
+let m3dPlaying=false;
+let m3dSelected=null;
+let m3dLastTick=0;
+
+function cone(name,r,h,v,x,y,z,c){
+ return addMesh(name,new THREE.ConeGeometry(r,h,Math.max(3,v)),x,y,z,c);
+}
+
+function torus(name,r,t,x,y,z,c){
+ return addMesh(name,new THREE.TorusGeometry(r,t,16,48),x,y,z,c);
+}
+
+function ground(name,w,h,d,x,y,z,c){
+ return box(name,w,h,d,x,y,z,c);
+}
+
+function animate(name,property,from,to,start,end){
+ m3dAnimations.push({
+  name,property,
+  from:Number(from),to:Number(to),
+  start:Number(start),end:Number(end)
+ });
+ m3dDrawTimeline();
+}
+
+function m3dApplyFrame(frame){
+ m3dFrame=Math.max(1,Math.min(120,Number(frame)));
+
+ objects.forEach(o=>{
+  o.mesh.position.set(o.x,o.y,o.z);
+  o.mesh.rotation.set(0,0,0);
+ });
+
+ m3dAnimations.forEach(a=>{
+  const o=objects.find(v=>v.name===a.name);
+  if(!o)return;
+
+  const t=Math.max(0,Math.min(1,
+   (m3dFrame-a.start)/Math.max(1,a.end-a.start)
+  ));
+
+  const value=a.from+(a.to-a.from)*t;
+
+  if(a.property==="positionX")o.mesh.position.x=value;
+  if(a.property==="positionY")o.mesh.position.y=value;
+  if(a.property==="positionZ")o.mesh.position.z=value;
+  if(a.property==="rotationX")o.mesh.rotation.x=value;
+  if(a.property==="rotationY")o.mesh.rotation.y=value;
+  if(a.property==="rotationZ")o.mesh.rotation.z=value;
+ });
+
+ objects.forEach(o=>{
+  const r=o.mesh.userData.rotation;
+  if(r){
+   const t=Math.max(0,Math.min(1,
+    (m3dFrame-r.start)/Math.max(1,r.end-r.start)
+   ));
+   o.mesh.rotation.y=(r.from+(r.to-r.from)*t)*Math.PI/180;
+  }
+ });
+
+ document.getElementById("m3d-frame").value=m3dFrame;
+ document.getElementById("m3d-frame-label").textContent=
+  "Kare "+m3dFrame+" / 120";
+ document.getElementById("m3d-head").style.left=
+  ((m3dFrame-1)/119*100)+"%";
+}
+
+function m3dDrawTimeline(){
+ const track=document.getElementById("m3d-track");
+ if(!track)return;
+
+ track.querySelectorAll(".m3d-key").forEach(k=>k.remove());
+
+ m3dAnimations.forEach(a=>{
+  [a.start,a.end].forEach(f=>{
+   const key=document.createElement("i");
+   key.className="m3d-key";
+   key.style.left=((f-1)/119*100)+"%";
+   track.appendChild(key);
+  });
+ });
+}
+
+function m3dSave(name,content,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+function m3dExportJson(){
+ return JSON.stringify({
+  version:"2.0",
+  objects:objects.map(o=>({
+   name:o.name,
+   type:o.type,
+   position:[o.x,o.y,o.z],
+   color:o.color
+  })),
+  animations:m3dAnimations
+ },null,2);
+}
+
+function m3dExportBlender(){
+ let lines=[
+  "import bpy",
+  "import math",
+  "from mathutils import Vector",
+  "bpy.ops.object.select_all(action='SELECT')",
+  "bpy.ops.object.delete(use_global=False)",
+  "scene=bpy.context.scene",
+  "scene.render.engine='BLENDER_EEVEE_NEXT'",
+  "scene.render.resolution_x=1920",
+  "scene.render.resolution_y=1080",
+  "scene.render.resolution_percentage=100",
+  "scene.render.fps="+Number(document.getElementById("m3d-fps").value),
+  "scene.frame_start=1",
+  "scene.frame_end=120",
+  "def mat(name,hx):",
+  "    h=hx.lstrip('#')",
+  "    rgb=tuple(int(h[i:i+2],16)/255 for i in (0,2,4))",
+  "    m=bpy.data.materials.new(name)",
+  "    m.diffuse_color=(*rgb,1)",
+  "    m.use_nodes=True",
+  "    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*rgb,1)",
+  "    return m"
+ ];
+
+ objects.forEach(o=>{
+  const n=JSON.stringify(o.name);
+  const c=JSON.stringify(o.color||"#aaaaaa");
+
+  if(o.type==="BoxGeometry"){
+   const p=o.mesh.geometry.parameters;
+   lines.push(
+    "bpy.ops.mesh.primitive_cube_add(size=1,location=("+o.x+","+o.y+","+o.z+"))",
+    "obj=bpy.context.object",
+    "obj.name="+n,
+    "obj.dimensions=("+p.width+","+p.height+","+p.depth+")",
+    "bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)",
+    "obj.data.materials.append(mat("+n+","+c+"))"
+   );
+  }else if(o.type==="SphereGeometry"){
+   lines.push(
+    "bpy.ops.mesh.primitive_uv_sphere_add(segments=48,ring_count=32,location=("+o.x+","+o.y+","+o.z+"))",
+    "obj=bpy.context.object",
+    "obj.name="+n,
+    "obj.scale=("+o.mesh.scale.x+","+o.mesh.scale.y+","+o.mesh.scale.z+")",
+    "obj.data.materials.append(mat("+n+","+c+"))"
+   );
+  }else if(o.type==="ConeGeometry"){
+   const p=o.mesh.geometry.parameters;
+   lines.push(
+    "bpy.ops.mesh.primitive_cone_add(vertices="+p.radialSegments+",radius1="+p.radius+",depth="+p.height+",location=("+o.x+","+o.y+","+o.z+"))",
+    "obj=bpy.context.object",
+    "obj.name="+n,
+    "obj.data.materials.append(mat("+n+","+c+"))"
+   );
+  }else{
+   const p=o.mesh.geometry.parameters;
+   lines.push(
+    "bpy.ops.mesh.primitive_cylinder_add(vertices=48,radius="+(p.radiusTop||p.radius||0.5)+",depth="+(p.height||1)+",location=("+o.x+","+o.y+","+o.z+"))",
+    "obj=bpy.context.object",
+    "obj.name="+n,
+    "obj.data.materials.append(mat("+n+","+c+"))"
+   );
+  }
+ });
+
+ m3dAnimations.forEach(a=>{
+  const path=a.property.startsWith("rotation")?"rotation_euler":"location";
+  const axis=a.property.endsWith("X")?0:
+             a.property.endsWith("Y")?1:2;
+
+  lines.push(
+   "obj=bpy.data.objects.get("+JSON.stringify(a.name)+")",
+   "if obj:",
+   "    obj."+path+"["+axis+"]="+a.from,
+   "    obj.keyframe_insert(data_path='"+path+"',index="+axis+",frame="+a.start+")",
+   "    obj."+path+"["+axis+"]="+a.to,
+   "    obj.keyframe_insert(data_path='"+path+"',index="+axis+",frame="+a.end+")"
+  );
+ });
+
+ lines.push(
+  "bpy.ops.object.light_add(type='AREA',location=(5,-7,12))",
+  "key=bpy.context.object",
+  "key.data.energy=2200",
+  "key.data.shape='DISK'",
+  "key.data.size=8",
+  "bpy.ops.object.camera_add(location=(11,-16,11))",
+  "cam=bpy.context.object",
+  "cam.rotation_euler=(Vector((0,0.5,0))-cam.location).to_track_quat('-Z','Y').to_euler()",
+  "scene.camera=cam",
+  "scene.render.image_settings.file_format='FFMPEG'",
+  "scene.render.ffmpeg.format='MPEG4'",
+  "scene.render.filepath='/content/Mini3D_Studio.mp4'",
+  "scene.frame_set(1)",
+  "bpy.ops.render.render(animation=True)"
+ );
+
+ return lines.join("\n");
+}
+
+
+async function initPython(){if(pyodide)return;state.textContent='● Python yükleniyor…';pyodide=await loadPyodide();pyodide.globals.set('box',pyBox);pyodide.globals.set('sphere',pySphere);pyodide.globals.set('cylinder',pyCylinder);pyodide.globals.set('move',pyMove);pyodide.globals.set('color',pyColor);pyodide.globals.set('rotate',pyRotate);
+pyodide.globals.set('cone',cone);
+pyodide.globals.set('torus',torus);
+pyodide.globals.set('ground',ground);
+pyodide.globals.set('animate',animate);
+state.textContent='● Python hazır';}
 function buildBlenderScript(){let lines=[`import bpy, math`,`from mathutils import Vector`,`bpy.ops.object.select_all(action='SELECT')`,`bpy.ops.object.delete(use_global=False)`,`scene=bpy.context.scene`,`scene.render.engine='BLENDER_EEVEE_NEXT'`,`scene.render.resolution_x=1080`,`scene.render.resolution_y=1920`,`scene.render.fps=24`,`scene.frame_end=120`,`def mat(name, hexcolor):`,`    h=hexcolor.lstrip('#')`,`    rgb=tuple(int(h[i:i+2],16)/255 for i in (0,2,4))`,`    m=bpy.data.materials.new(name)`,`    m.diffuse_color=(*rgb,1)`,`    return m`];objects.forEach(o=>{let c=o.color||'#aaaaaa';if(o.type==='BoxGeometry'){lines.push(`bpy.ops.mesh.primitive_cube_add(size=1, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.dimensions=(${o.mesh.geometry.parameters.width},${o.mesh.geometry.parameters.height},${o.mesh.geometry.parameters.depth})`,`bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}else if(o.type==='SphereGeometry'){let p=o.mesh.geometry.parameters;let sx=o.mesh.scale.x,sy=o.mesh.scale.y,sz=o.mesh.scale.z;lines.push(`bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.scale=(${sx},${sy},${sz})`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}else{let p=o.mesh.geometry.parameters;lines.push(`bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=${p.radiusTop||0.5}, depth=${p.height||1}, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}});lines.push(`bpy.ops.object.light_add(type='AREA', location=(5,-5,12))`,`bpy.context.object.data.energy=1800`,`bpy.ops.object.camera_add(location=(10,-14,10))`,`cam=bpy.context.object`,`scene.camera=cam`,`cam.rotation_euler=(Vector((0,0,0))-cam.location).to_track_quat('-Z','Y').to_euler()`,`scene.render.image_settings.file_format='FFMPEG'`,`scene.render.ffmpeg.format='MPEG4'`,`scene.render.filepath='/content/Mini3D_render.mp4'`,`scene.frame_set(1)`,`bpy.ops.render.render(animation=True)`);return lines.join('\n')}
 document.getElementById('run').onclick=async()=>{try{clearScene();await initPython();state.textContent='● Çalışıyor…';logEl.textContent='Python kodu çalıştırılıyor…';await pyodide.runPythonAsync(document.getElementById('editor').value);state.textContent='● Sahne hazır';logEl.textContent='Başarılı! '+objects.length+' nesne oluşturuldu. Blender .py dosyasını indirebilirsin.';}catch(e){state.textContent='● Hata';logEl.textContent=String(e);}};
-document.getElementById('reset').onclick=()=>{clearScene();logEl.textContent='Sahne temizlendi.'};
+document.getElementById('reset').onclick=()=>{
+ clearScene();
+ m3dAnimations.length=0;
+ m3dPlaying=false;
+ m3dFrame=1;
+ m3dDrawTimeline();
+ m3dApplyFrame(1);
+ logEl.textContent='Sahne temizlendi.';
+};
 document.getElementById('download').onclick=()=>{if(!objects.length){logEl.textContent='Önce kodu çalıştırıp sahne oluştur.';return;}const blob=new Blob([buildBlenderScript()],{type:'text/x-python'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mini3d_scene.py';a.click();URL.revokeObjectURL(a.href);logEl.textContent='Blender Python dosyası indirildi. Colab render defterinde kullanabilirsin.'};
 document.getElementById('help').onclick=()=>{logEl.textContent='Fonksiyonlar:\\nbox(ad, genislik, yukseklik, derinlik, x,y,z, renk)\\nsphere(ad, rx,ry,rz, x,y,z, renk)\\ncylinder(ad, yaricap, yukseklik, kenar, x,y,z, renk)\\nmove(ad,x,y,z)\\ncolor(ad, "#RRGGBB")\\nrotate(ad, baslangic, bitis, ilk_kare, son_kare)\\n\\nÖrnek: sphere("Top",1,1,1,0,2,0,"#ff0000")'};
+
+document.getElementById("m3d-frame").addEventListener("input",e=>{
+ m3dPlaying=false;
+ document.getElementById("m3d-play").textContent="▶ Oynat";
+ m3dApplyFrame(e.target.value);
+});
+
+document.getElementById("m3d-play").onclick=()=>{
+ m3dPlaying=!m3dPlaying;
+ document.getElementById("m3d-play").textContent=
+  m3dPlaying?"❚❚ Duraklat":"▶ Oynat";
+};
+
+document.getElementById("m3d-stop").onclick=()=>{
+ m3dPlaying=false;
+ document.getElementById("m3d-play").textContent="▶ Oynat";
+ m3dApplyFrame(1);
+};
+
+document.getElementById("m3d-key").onclick=()=>{
+ if(!objects.length){
+  logEl.textContent="Önce sahne oluştur.";
+  return;
+ }
+ const o=m3dSelected||objects[0];
+ const y=o.mesh.position.y;
+ m3dAnimations.push({
+  name:o.name,property:"positionY",
+  from:y,to:y,start:m3dFrame,end:m3dFrame
+ });
+ m3dDrawTimeline();
+ logEl.textContent=o.name+" için anahtar kare eklendi.";
+};
+
+document.querySelectorAll("[data-m3d-code]").forEach(b=>{
+ b.onclick=()=>{
+  document.getElementById("editor").value+="\n"+b.dataset.m3dCode;
+  logEl.textContent="Kod editöre eklendi. Kodu çalıştır.";
+ };
+});
+
+document.getElementById("m3d-json").onclick=()=>{
+ m3dSave("mini3d_scene.json",m3dExportJson(),"application/json");
+};
+
+document.getElementById("m3d-blender").onclick=()=>{
+ if(!objects.length){
+  logEl.textContent="Önce kodu çalıştır.";
+  return;
+ }
+ m3dSave("mini3d_scene_2.py",m3dExportBlender(),"text/x-python");
+};
+
+document.getElementById("m3d-colab").onclick=()=>{
+ window.open("https://colab.research.google.com/","_blank");
+};
+
+canvas.addEventListener("click",e=>{
+ const rect=canvas.getBoundingClientRect();
+ const mouse=new THREE.Vector2(
+  (e.clientX-rect.left)/rect.width*2-1,
+  -((e.clientY-rect.top)/rect.height)*2+1
+ );
+ const ray=new THREE.Raycaster();
+ ray.setFromCamera(mouse,camera);
+ const hits=ray.intersectObjects(root.children,true);
+ m3dSelected=hits.length?
+  objects.find(o=>o.mesh===hits[0].object)||null:null;
+ if(m3dSelected)logEl.textContent="Seçildi: "+m3dSelected.name;
+});
+
+
 canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.008;rotX+=(e.clientY-lastY)*.005;rotX=Math.max(-1,Math.min(1,rotX));lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(35,dist+e.deltaY*.02))});
-function frame(){requestAnimationFrame(frame);root.rotation.y+=(rotY-root.rotation.y)*.08;camera.position.set(Math.sin(root.rotation.y)*dist,5+rotX*5,Math.cos(root.rotation.y)*dist);camera.lookAt(0,.5,0);renderer.render(scene,camera)}frame();
+function frame(){
+ requestAnimationFrame(frame);
+ if(m3dPlaying){
+  const now=performance.now();
+  const fps=Number(document.getElementById("m3d-fps").value);
+  if(!m3dLastTick||now-m3dLastTick>=1000/fps){
+   m3dLastTick=now;
+   m3dApplyFrame(m3dFrame>=120?1:m3dFrame+1);
+  }
+ }
+ root.rotation.y+=(rotY-root.rotation.y)*.08;camera.position.set(Math.sin(root.rotation.y)*dist,5+rotX*5,Math.cos(root.rotation.y)*dist);camera.lookAt(0,.5,0);renderer.render(scene,camera)}frame();
 </script>
 </body></html>
