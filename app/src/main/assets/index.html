@@ -464,7 +464,96 @@ canvas.addEventListener("click",e=>{
 });
 
 
-canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.008;rotX+=(e.clientY-lastY)*.005;rotX=Math.max(-1,Math.min(1,rotX));lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(35,dist+e.deltaY*.02))});
+// MINI3D STUDIO - TOUCH & CAMERA CONTROLS
+canvas.style.touchAction = "none";
+
+const m3dPointers = new Map();
+let m3dPinchStart = 0;
+let m3dPinchBaseDist = 0;
+
+function m3dPointerDistance() {
+  const p = [...m3dPointers.values()];
+  if (p.length < 2) return 0;
+
+  return Math.hypot(
+    p[0].x - p[1].x,
+    p[0].y - p[1].y
+  );
+}
+
+canvas.addEventListener("pointerdown", e => {
+  e.preventDefault();
+
+  canvas.setPointerCapture(e.pointerId);
+
+  m3dPointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
+
+  if (m3dPointers.size === 2) {
+    m3dPinchStart = m3dPointerDistance();
+    m3dPinchBaseDist = dist;
+  }
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!m3dPointers.has(e.pointerId)) return;
+
+  e.preventDefault();
+
+  const old = m3dPointers.get(e.pointerId);
+
+  const dx = e.clientX - old.x;
+  const dy = e.clientY - old.y;
+
+  m3dPointers.set(e.pointerId, {
+    x: e.clientX,
+    y: e.clientY
+  });
+
+  if (m3dPointers.size === 1) {
+    rotY += dx * 0.008;
+    rotX += dy * 0.005;
+    rotX = Math.max(-1, Math.min(1, rotX));
+  }
+
+  if (m3dPointers.size === 2) {
+    const current = m3dPointerDistance();
+
+    if (m3dPinchStart > 0 && current > 0) {
+      dist = Math.max(
+        5,
+        Math.min(
+          35,
+          m3dPinchBaseDist *
+          m3dPinchStart / current
+        )
+      );
+    }
+  }
+});
+
+function m3dPointerEnd(e) {
+  m3dPointers.delete(e.pointerId);
+
+  if (m3dPointers.size < 2) {
+    m3dPinchStart = 0;
+  }
+}
+
+canvas.addEventListener("pointerup", m3dPointerEnd);
+canvas.addEventListener("pointercancel", m3dPointerEnd);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+
+  dist = Math.max(
+    5,
+    Math.min(35, dist + e.deltaY * 0.02)
+  );
+}, { passive: false });
+.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(35,dist+e.deltaY*.02))});
 function frame(){
  requestAnimationFrame(frame);
  if(m3dPlaying){
