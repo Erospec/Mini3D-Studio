@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101522"><title>Mini3D Studio</title>
+<style>
+:root{--bg:#0b1020;--panel:#131b2d;--panel2:#19243a;--line:#293650;--txt:#eef3ff;--muted:#94a3bd;--cyan:#54d6e8;--purple:#9b8cff;--green:#6ee7b7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--line);background:#101728;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.3px}.brand span{color:var(--cyan)}.status{font-size:11px;color:var(--green)}
+main{max-width:1100px;margin:auto;padding:12px;display:grid;gap:12px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:10px 12px;font-weight:650}.btn.primary{background:linear-gradient(120deg,#286d83,#574c9c);border:0}.btn:active{transform:scale(.98)}
+.workspace{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:440px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+.panelhead{padding:11px 13px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:750}
+.panelhead small{color:var(--muted);font-weight:500}
+#editor{width:100%;height:390px;resize:vertical;border:0;outline:0;background:#0e1525;color:#d9e7ff;padding:14px;font:13px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4}
+#view{height:390px;width:100%;display:block;background:radial-gradient(ellipse at 50% 25%,#203452,#0b1120 75%)}
+.note{color:var(--muted);font-size:12px;line-height:1.5;padding:10px 13px}
+#log{white-space:pre-wrap;background:#0d1422;color:#a9bddc;padding:10px 12px;min-height:48px;max-height:120px;overflow:auto;font:12px/1.5 ui-monospace,monospace}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}.mini b{display:block;margin-bottom:4px}.mini span{color:var(--muted);font-size:12px}
+a{color:var(--cyan)}.footer{color:var(--muted);font-size:11px;text-align:center;padding:4px 0 18px}
+@media(max-width:720px){main{padding:9px}.workspace{grid-template-columns:1fr;min-height:0}#editor{height:290px}#view{height:300px}.cards{grid-template-columns:1fr 1fr}.toolbar .btn{flex:1}}
+</style>
+</head>
+<body>
+<header><div class="brand">◈ Mini<span>3D</span> Studio</div><div class="status" id="state">● Hazır</div></header>
+<main>
+<div class="toolbar">
+<button class="btn primary" id="run">▶ Kodu çalıştır</button>
+<button class="btn" id="reset">↺ Sahneyi sıfırla</button>
+<button class="btn" id="download">↓ Blender .py indir</button>
+<button class="btn" id="help">? Yardım</button>
+</div>
+<div class="workspace">
+<section class="panel">
+<div class="panelhead">Python Kod Editörü <small>Pyodide • tarayıcı içinde</small></div>
+<textarea id="editor" spellcheck="false"># Mini3D Studio - ilk sahnen
+# Kullanilabilir fonksiyonlar: box, sphere, cylinder, move, color, rotate
+# Koordinatlar: x, y, z
+
+box("Ada", 5, 0.7, 5, 0, -0.4, 0, "#3c9b69")
+cylinder("Fuji dagi", 0.25, 2.0, 3.0, 0, 1.0, 0, "#78869a")
+sphere("Kar tepesi", 0.9, 0.9, 0.9, 0, 2.45, 0, "#f4f7ff")
+cylinder("Sakura govdesi", 0.16, 1.2, 12, -2.7, 0.5, 1.5, "#75452d")
+sphere("Sakura cicegi", 0.85, 0.75, 0.85, -2.7, 1.45, 1.5, "#ff82b2")
+cylinder("Torii direk sol", 0.12, 1.8, 12, -0.8, 0.5, -2.1, "#d8323e")
+cylinder("Torii direk sag", 0.12, 1.8, 12, 0.8, 0.5, -2.1, "#d8323e")
+box("Torii ust kiriş", 2.2, 0.18, 0.25, 0, 1.45, -2.1, "#d8323e")
+
+# Hareket: nesneyi 360 derece dondur
+rotate("Ada", 0, 360, 1, 120)
+</textarea>
+<div class="note">Kodları bu editörde yaz. <code>box()</code>, <code>sphere()</code> ve <code>cylinder()</code> ile 3D nesneler oluşturabilirsin. Bu MVP, güvenli ve sınırlı bir Python 3D API'si kullanır; doğrudan <code>bpy</code> çalıştırmaz.</div>
+</section>
+<section class="panel">
+<div class="panelhead">Canlı 3D Önizleme <small id="objects">0 nesne</small></div>
+<canvas id="view"></canvas>
+<div class="note">Parmağınla sürükleyerek sahneyi döndür, yakınlaştırmak için iki parmak kullan. Önizleme WebGL/Three.js ile cihazında çalışır.</div>
+</section>
+</div>
+<section class="panel"><div class="panelhead">Çalıştırma Günlüğü <small>Durum</small></div><div id="log">Motor yüklenmeye hazır. İlk çalıştırmada internet bağlantısı gerekir.</div></section>
+<div class="cards">
+<div class="mini"><b>① Kodla oluştur</b><span>Python ile nesneler ve sahneler üret.</span></div>
+<div class="mini"><b>② Önizle</b><span>3D sahneyi anında tarayıcıda gör.</span></div>
+<div class="mini"><b>③ Blender'a aktar</b><span>Blender Python dosyası indirip bulutta render al.</span></div>
+</div>
+<div class="panel"><div class="panelhead">Bulut render iş akışı</div><div class="note">Bu ilk sürümde ücretsiz bulut render, Google Colab üzerinden yapılır. Önce <b>Blender .py indir</b> düğmesiyle sahnenin Blender Python dosyasını indir. Ardından paketteki <b>render_colab.ipynb</b> dosyasını Colab'da aç, dosyanı yükle ve MP4 render hücresini çalıştır. Colab ücretsiz kaynak ve oturum limitlerine tabidir; sürekli çalışan bir render sunucusu değildir.</div></div>
+<div class="footer">Mini3D Studio MVP • Mobil web uygulaması • İlk sürüm</div>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.getElementById('view'), logEl=document.getElementById('log'), state=document.getElementById('state');
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#101a2b');
+const camera=new THREE.PerspectiveCamera(42,1,.1,1000); camera.position.set(9,8,12); camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0xc9e6ff,0x243047,2));
+const sun=new THREE.DirectionalLight(0xffffff,3); sun.position.set(6,10,8); sun.castShadow=true; scene.add(sun);
+const grid=new THREE.GridHelper(24,24,0x354766,0x26344d); grid.position.y=-1.05; scene.add(grid);
+let objects=[], pyodide=null, drag=false,lastX=0,lastY=0,rotY=0,rotX=0.25,dist=16;
+const root=new THREE.Group();scene.add(root);
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function clearScene(){while(root.children.length){const o=root.children.pop();o.geometry?.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}}objects=[];document.getElementById('objects').textContent='0 nesne';}
+function addMesh(name,geom,x,y,z,color){const m=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color,roughness:.72}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData.name=name;root.add(m);objects.push({name,type:geom.type,x,y,z,color,mesh:m});document.getElementById('objects').textContent=objects.length+' nesne';return m;}
+function box(name,w,h,d,x,y,z,c){return addMesh(name,new THREE.BoxGeometry(w,h,d),x,y,z,c)}
+function sphere(name,rx,ry,rz,x,y,z,c){return addMesh(name,new THREE.SphereGeometry(1,32,20).scale(rx,ry,rz),x,y,z,c)}
+function cylinder(name,r,depth,verts,x,y,z,c){return addMesh(name,new THREE.CylinderGeometry(r,r,depth,verts),x,y,z,c)}
+function move(name,x,y,z){const o=objects.find(v=>v.name===name);if(o){o.mesh.position.set(x,y,z);o.x=x;o.y=y;o.z=z}}
+function color(name,c){const o=objects.find(v=>v.name===name);if(o)o.mesh.material.color.set(c)}
+function rotate(name,from,to,start,end){const o=objects.find(v=>v.name===name);if(o)o.mesh.userData.rotation={from,to,start,end};}
+const pyBox=(...a)=>box(...a),pySphere=(...a)=>sphere(...a),pyCylinder=(...a)=>cylinder(...a);
+function pyMove(...a){move(...a)}function pyColor(...a){color(...a)}function pyRotate(...a){rotate(...a)}
+async function initPython(){if(pyodide)return;state.textContent='● Python yükleniyor…';pyodide=await loadPyodide();pyodide.globals.set('box',pyBox);pyodide.globals.set('sphere',pySphere);pyodide.globals.set('cylinder',pyCylinder);pyodide.globals.set('move',pyMove);pyodide.globals.set('color',pyColor);pyodide.globals.set('rotate',pyRotate);state.textContent='● Python hazır';}
+function buildBlenderScript(){let lines=[`import bpy, math`,`from mathutils import Vector`,`bpy.ops.object.select_all(action='SELECT')`,`bpy.ops.object.delete(use_global=False)`,`scene=bpy.context.scene`,`scene.render.engine='BLENDER_EEVEE_NEXT'`,`scene.render.resolution_x=1080`,`scene.render.resolution_y=1920`,`scene.render.fps=24`,`scene.frame_end=120`,`def mat(name, hexcolor):`,`    h=hexcolor.lstrip('#')`,`    rgb=tuple(int(h[i:i+2],16)/255 for i in (0,2,4))`,`    m=bpy.data.materials.new(name)`,`    m.diffuse_color=(*rgb,1)`,`    return m`];objects.forEach(o=>{let c=o.color||'#aaaaaa';if(o.type==='BoxGeometry'){lines.push(`bpy.ops.mesh.primitive_cube_add(size=1, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.dimensions=(${o.mesh.geometry.parameters.width},${o.mesh.geometry.parameters.height},${o.mesh.geometry.parameters.depth})`,`bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}else if(o.type==='SphereGeometry'){let p=o.mesh.geometry.parameters;let sx=o.mesh.scale.x,sy=o.mesh.scale.y,sz=o.mesh.scale.z;lines.push(`bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.scale=(${sx},${sy},${sz})`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}else{let p=o.mesh.geometry.parameters;lines.push(`bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=${p.radiusTop||0.5}, depth=${p.height||1}, location=(${o.x},${o.y},${o.z}))`,`obj=bpy.context.object`,`obj.name=${JSON.stringify(o.name)}`,`obj.data.materials.append(mat(${JSON.stringify(o.name)}, ${JSON.stringify(c)}))`)}});lines.push(`bpy.ops.object.light_add(type='AREA', location=(5,-5,12))`,`bpy.context.object.data.energy=1800`,`bpy.ops.object.camera_add(location=(10,-14,10))`,`cam=bpy.context.object`,`scene.camera=cam`,`cam.rotation_euler=(Vector((0,0,0))-cam.location).to_track_quat('-Z','Y').to_euler()`,`scene.render.image_settings.file_format='FFMPEG'`,`scene.render.ffmpeg.format='MPEG4'`,`scene.render.filepath='/content/Mini3D_render.mp4'`,`scene.frame_set(1)`,`bpy.ops.render.render(animation=True)`);return lines.join('\n')}
+document.getElementById('run').onclick=async()=>{try{clearScene();await initPython();state.textContent='● Çalışıyor…';logEl.textContent='Python kodu çalıştırılıyor…';await pyodide.runPythonAsync(document.getElementById('editor').value);state.textContent='● Sahne hazır';logEl.textContent='Başarılı! '+objects.length+' nesne oluşturuldu. Blender .py dosyasını indirebilirsin.';}catch(e){state.textContent='● Hata';logEl.textContent=String(e);}};
+document.getElementById('reset').onclick=()=>{clearScene();logEl.textContent='Sahne temizlendi.'};
+document.getElementById('download').onclick=()=>{if(!objects.length){logEl.textContent='Önce kodu çalıştırıp sahne oluştur.';return;}const blob=new Blob([buildBlenderScript()],{type:'text/x-python'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mini3d_scene.py';a.click();URL.revokeObjectURL(a.href);logEl.textContent='Blender Python dosyası indirildi. Colab render defterinde kullanabilirsin.'};
+document.getElementById('help').onclick=()=>{logEl.textContent='Fonksiyonlar:\\nbox(ad, genislik, yukseklik, derinlik, x,y,z, renk)\\nsphere(ad, rx,ry,rz, x,y,z, renk)\\ncylinder(ad, yaricap, yukseklik, kenar, x,y,z, renk)\\nmove(ad,x,y,z)\\ncolor(ad, "#RRGGBB")\\nrotate(ad, baslangic, bitis, ilk_kare, son_kare)\\n\\nÖrnek: sphere("Top",1,1,1,0,2,0,"#ff0000")'};
+canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-lastX)*.008;rotX+=(e.clientY-lastY)*.005;rotX=Math.max(-1,Math.min(1,rotX));lastX=e.clientX;lastY=e.clientY});canvas.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(35,dist+e.deltaY*.02))});
+function frame(){requestAnimationFrame(frame);root.rotation.y+=(rotY-root.rotation.y)*.08;camera.position.set(Math.sin(root.rotation.y)*dist,5+rotX*5,Math.cos(root.rotation.y)*dist);camera.lookAt(0,.5,0);renderer.render(scene,camera)}frame();
+</script>
+</body></html>
