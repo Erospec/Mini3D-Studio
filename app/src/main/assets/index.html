@@ -68,7 +68,8 @@ cylinder("Torii direk sag", 0.12, 1.8, 12, 0.8, 0.5, -2.1, "#d8323e")
 box("Torii ust kiriş", 2.2, 0.18, 0.25, 0, 1.45, -2.1, "#d8323e")
 
 # Hareket: nesneyi 360 derece dondur
-rotate("Ada", 0, 360, 1, 120)
+animate("Sakura cicegi", "positionY", 1.45, 2.0, 1, 60)
+animate("Sakura cicegi", "positionY", 2.0, 1.45, 60, 120)
 </textarea>
 <div class="note">Kodları bu editörde yaz. <code>box()</code>, <code>sphere()</code> ve <code>cylinder()</code> ile 3D nesneler oluşturabilirsin. Bu MVP, güvenli ve sınırlı bir Python 3D API'si kullanır; doğrudan <code>bpy</code> çalıştırmaz.</div>
 </section>
