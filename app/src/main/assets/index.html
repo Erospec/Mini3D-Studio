@@ -553,7 +553,254 @@ canvas.addEventListener("wheel", e => {
     Math.min(35, dist + e.deltaY * 0.02)
   );
 }, { passive: false });
-.addEventListener('wheel',e=>{dist=Math.max(5,Math.min(35,dist+e.deltaY*.02))});
+
+canvas.style.touchAction = "none";
+
+// MOBIL COKLU DOKUNMATIK
+let touchMode = 0;
+let touchX = 0;
+let touchY = 0;
+let pinchStart = 0;
+let pinchDist = dist;
+
+function touchDistance(t) {
+  return Math.hypot(
+    t[0].clientX - t[1].clientX,
+    t[0].clientY - t[1].clientY
+  );
+}
+
+canvas.addEventListener("touchstart", e => {
+  e.preventDefault();
+
+  if (e.touches.length >= 2) {
+    touchMode = 2;
+    pinchStart = touchDistance(e.touches);
+    pinchDist = dist;
+  } else {
+    touchMode = 1;
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+
+  if (e.touches.length >= 2) {
+    if (touchMode !== 2) {
+      touchMode = 2;
+      pinchStart = touchDistance(e.touches);
+      pinchDist = dist;
+    }
+
+    const current = touchDistance(e.touches);
+
+    if (pinchStart > 0) {
+      dist = Math.max(5, Math.min(
+        35, pinchDist * pinchStart / current
+      ));
+    }
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0];
+
+    if (touchMode !== 1) {
+      touchMode = 1;
+      touchX = t.clientX;
+      touchY = t.clientY;
+      return;
+    }
+
+    rotY += (t.clientX - touchX) * 0.008;
+    rotX = Math.max(-1, Math.min(
+      1, rotX + (t.clientY - touchY) * 0.005
+    ));
+
+    touchX = t.clientX;
+    touchY = t.clientY;
+  }
+}, { passive: false });
+
+function touchEnd(e) {
+  touchMode = e.touches.length === 0 ? 0 :
+              e.touches.length >= 2 ? 2 : 1;
+
+  if (e.touches.length === 1) {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }
+
+  if (e.touches.length >= 2) {
+    pinchStart = touchDistance(e.touches);
+    pinchDist = dist;
+  }
+}
+
+canvas.addEventListener("touchend", touchEnd);
+canvas.addEventListener("touchcancel", touchEnd);
+
+// BILGISAYAR FARE KONTROLU
+let mouseDrag = false;
+let mouseX = 0;
+let mouseY = 0;
+
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch") return;
+  mouseDrag = true;
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!mouseDrag || e.pointerType === "touch") return;
+
+  rotY += (e.clientX - mouseX) * 0.008;
+  rotX = Math.max(-1, Math.min(
+    1, rotX + (e.clientY - mouseY) * 0.005
+  ));
+
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+function mouseEnd() {
+  mouseDrag = false;
+}
+
+canvas.addEventListener("pointerup", mouseEnd);
+canvas.addEventListener("pointercancel", mouseEnd);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  dist = Math.max(5, Math.min(
+    35, dist + e.deltaY * 0.02
+  ));
+}, { passive: false })
+
+canvas.style.touchAction = "none";
+
+// MOBIL COKLU DOKUNMATIK
+let touchMode = 0;
+let touchX = 0;
+let touchY = 0;
+let pinchStart = 0;
+let pinchDist = dist;
+
+function touchDistance(t) {
+  return Math.hypot(
+    t[0].clientX - t[1].clientX,
+    t[0].clientY - t[1].clientY
+  );
+}
+
+canvas.addEventListener("touchstart", e => {
+  e.preventDefault();
+
+  if (e.touches.length >= 2) {
+    touchMode = 2;
+    pinchStart = touchDistance(e.touches);
+    pinchDist = dist;
+  } else {
+    touchMode = 1;
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }
+}, { passive: false });
+
+canvas.addEventListener("touchmove", e => {
+  e.preventDefault();
+
+  if (e.touches.length >= 2) {
+    if (touchMode !== 2) {
+      touchMode = 2;
+      pinchStart = touchDistance(e.touches);
+      pinchDist = dist;
+    }
+
+    const current = touchDistance(e.touches);
+
+    if (pinchStart > 0) {
+      dist = Math.max(5, Math.min(
+        35, pinchDist * pinchStart / current
+      ));
+    }
+  } else if (e.touches.length === 1) {
+    const t = e.touches[0];
+
+    if (touchMode !== 1) {
+      touchMode = 1;
+      touchX = t.clientX;
+      touchY = t.clientY;
+      return;
+    }
+
+    rotY += (t.clientX - touchX) * 0.008;
+    rotX = Math.max(-1, Math.min(
+      1, rotX + (t.clientY - touchY) * 0.005
+    ));
+
+    touchX = t.clientX;
+    touchY = t.clientY;
+  }
+}, { passive: false });
+
+function touchEnd(e) {
+  touchMode = e.touches.length === 0 ? 0 :
+              e.touches.length >= 2 ? 2 : 1;
+
+  if (e.touches.length === 1) {
+    touchX = e.touches[0].clientX;
+    touchY = e.touches[0].clientY;
+  }
+
+  if (e.touches.length >= 2) {
+    pinchStart = touchDistance(e.touches);
+    pinchDist = dist;
+  }
+}
+
+canvas.addEventListener("touchend", touchEnd);
+canvas.addEventListener("touchcancel", touchEnd);
+
+// BILGISAYAR FARE KONTROLU
+let mouseDrag = false;
+let mouseX = 0;
+let mouseY = 0;
+
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch") return;
+  mouseDrag = true;
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", e => {
+  if (!mouseDrag || e.pointerType === "touch") return;
+
+  rotY += (e.clientX - mouseX) * 0.008;
+  rotX = Math.max(-1, Math.min(
+    1, rotX + (e.clientY - mouseY) * 0.005
+  ));
+
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+function mouseEnd() {
+  mouseDrag = false;
+}
+
+canvas.addEventListener("pointerup", mouseEnd);
+canvas.addEventListener("pointercancel", mouseEnd);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  dist = Math.max(5, Math.min(
+    35, dist + e.deltaY * 0.02
+  ));
+}, { passive: false });
 function frame(){
  requestAnimationFrame(frame);
  if(m3dPlaying){
